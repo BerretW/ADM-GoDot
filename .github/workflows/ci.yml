@@ -1,0 +1,61 @@
+name: Godot validation
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ADM_REVISION: 81ed56e1fa10ba9ace7d86f335c47847292d47ba
+      GODOT_VERSION: 4.8-stable
+      GODOT_BINARY_SHA256: 282e94c68452b889e85f8ce42bc08ddc3bab8fce0633c567ddd4856c02e1942a
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: BerretW/ADM
+          ref: ${{ env.ADM_REVISION }}
+          path: .adm-standard
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.11"
+      - name: Download pinned Godot validator runtime
+        shell: bash
+        run: |
+          binary="Godot_v${GODOT_VERSION}_linux.x86_64"
+          curl --fail --location --retry 3 "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/${binary}.zip" -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" "$binary" -d "$RUNNER_TEMP"
+          printf '%s  %s\n' "$GODOT_BINARY_SHA256" "$RUNNER_TEMP/$binary" | sha256sum --check --strict
+          chmod +x "$RUNNER_TEMP/$binary"
+          echo "GODOT_BIN=$RUNNER_TEMP/$binary" >> "$GITHUB_ENV"
+      - name: Run existing and new semantic regression tests
+        shell: bash
+        run: |
+          mkdir -p reports "$RUNNER_TEMP/adm-evidence"
+          "$GODOT_BIN" --headless --path . --script res://tests/run_tests.gd
+          "$GODOT_BIN" --headless --path . --script res://tests/run_material_validation.gd
+          cp reports/validation-smoke.json "$RUNNER_TEMP/adm-evidence/"
+          python .adm-standard/adm-standard/tools/export_conformance_bundle.py --out "$RUNNER_TEMP/adm-evidence/conformance-bundle.json"
+          "$GODOT_BIN" --headless --path . --script res://tests/run_canonical_fixtures.gd -- "$RUNNER_TEMP/adm-evidence/conformance-bundle.json" "$PWD/.adm-standard/adm-standard/fixtures" "$ADM_REVISION" "$RUNNER_TEMP/adm-evidence/godot-report.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads((Path(os.environ["RUNNER_TEMP"]) / "adm-evidence/godot-report.json").read_text())
+          if not report["specificationRevisionMatchesFixtures"] or not report["regressionBaselinePassed"]:
+              raise SystemExit("Specification pin or diagnostic regression baseline mismatch")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: godot-adm-evidence
+          path: ${{ runner.temp }}/adm-evidence
+          if-no-files-found: error
