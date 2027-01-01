@@ -13,19 +13,20 @@ godot --headless --path . --script res://tests/run_canonical_fixtures.gd -- "$en
 
 Check out the intended ADM commit before executing. The manifest is verified against the actual SHA-256 of every fixture. The report records both the fixture revision and the validator specification revision; a mismatched revision is explicitly reported and is not a claim of support for the newer standard. Use an existing destination directory for the report.
 
-## Measured baseline
+## Measured baseline and automated CI
 
-Godot **4.8.stable.official.6b1d9928d**, canonical fixture revision `73fd08e9850a5896d1f16f95bb4593e1420de986`, validator specification revision `0fe5ac81683584683a6d83b40bf779d6d219cde5`:
+Godot **4.8.stable.official.6b1d9928d**, canonical fixture and target validator revision
+`81ed56e1fa10ba9ace7d86f335c47847292d47ba`:
 
-| Observation | Count |
-|---|---:|
-| Canonically valid, structural subset supported | 11 |
-| Canonically valid, unsupported | 1 |
-| Invalid or semantic-invalid, rejected | 5 |
-| Invalid or semantic-invalid, unsupported (inconclusive) | 3 |
-| Invalid or semantic-invalid, not detected | 12 |
-| Unexpected rejection of a valid file | 0 |
+| Observation | Before | Current |
+|---|---:|---:|
+| Canonically valid, structural subset supported | 11 | 11 |
+| Canonically valid, unsupported | 1 | 1 |
+| Invalid or semantic-invalid, rejected | 5 | 19 |
+| Invalid or semantic-invalid, unsupported (inconclusive) | 3 | 1 |
+| Invalid or semantic-invalid, not detected | 12 | 0 |
+| Unexpected rejection of a valid file | 0 | 0 |
 
-All 32 hashes matched; seven known basic structural regression cases passed. These are diagnostic results, not a full conformance report. A successful process exit means the manifest integrity and named structural baseline passed, **not** that every asset is valid, supported or rendered. Negative files accepted by the current validation subset are explicit open gaps. The runner must not fabricate semantic outcomes from fixture labels.
+All 32 hashes and named diagnostic status regression gates passed; existing synthetic structural checks passed 29/29 and new focused material rules passed 12/12. The unknown required extension remains unsupported; the valid vertex-control shader remains unsupported in the runtime. Neither is counted as a semantic pass. The validator now checks mandatory portable PBR fields, exact interactive shader parameters and binding schema, and selected vertex control declarations, bounds and available normalized color payloads. Runtime rendering, complete shader registry validation, and other features remain outside this subset.
 
-Next: validate required interactive-surface fields, missing portable PBR data, and shader-mask semantic rules; then adopt an updated specification revision in a separate reviewed change. CI automation for the project's supported Godot version is a separate task.
+The Godot validation workflow downloads an official Godot 4.8 binary and verifies its SHA-256 before use. It checks out the pinned ADM commit separately; publishes the bundle manifest and actual diagnostic reports; fails if any baseline regresses, a canonically invalid file is classified supported, or a canonically valid file is rejected. A successful CI is still not full semantic/render conformance.
