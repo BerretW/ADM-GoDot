@@ -82,7 +82,7 @@ func _run() -> void:
 	var report := {
 		"reportType": "ADM validation milestone smoke test",
 		"specification": {"version": "ADM 1.0", "commit": Validator.SPEC_SHA, "url": Validator.SPEC_URL},
-		"engineVersion": "Godot 4.7.2-stable",
+		"engineVersion": Engine.get_version_info().string,
 		"capabilities": Validator.IMPLEMENTED_CAPABILITIES,
 		"results": test_results,
 		"deviations": [

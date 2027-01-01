@@ -4,7 +4,7 @@ Godot tester pro validaci souborů ADM 1.0; společný backlog Godot/Unreal je v
 
 ## Spuštění
 
-- Vyžaduje Godot **4.7.2-stable**.
+- Původní showcase cílí na Godot **4.7.2-stable**; headless validační CI používá ověřený Godot **4.8-stable**.
 - Otevřete `project.godot` v Godotu a spusťte projekt.
 - Zvolte libovolný soubor `.adm` nebo `.adm_anim`; validátor zobrazí stav, diagnostiku, deklarovaná rozšíření a hash assetu.
 - U podporovaných modelů se zobrazí **diagnostický statický 3D náhled**. Tažením levým tlačítkem otáčíte kamerou, kolečkem přibližujete.
@@ -41,6 +41,9 @@ Godot tester pro validaci souborů ADM 1.0; společný backlog Godot/Unreal je v
 
   Test ověří i výchozí stav a přepínání diagnostického náhledu; uloží `reports/humanoid-ui-test.json` a `reports/humanoid-preview.png`. Pokud `human.adm` odpovídá testovanému hashi, ověří 67 autorských rámců i viditelný účinek textury a masky `COLOR_1.R`; uloží také `reports/human-preview.json` a `reports/human-preview.png`. Jde o diagnostické, nikoli referenční snímky.
 
+## Společné referenční testy
+CI spouští validační smoke test, materiálová pravidla a všechny kanonické assety z připnutého ADM commitu. Viz [INTEROPERABILITY.md](docs/INTEROPERABILITY.md). Nově se validují povinné PBR fallback hodnoty, interaktivní povrchy a vybraná pravidla vertex controls; nejedná se o podporu runtime shaderů.
+
 ## Aktuální milník
 
 Současný milník pokrývá kontrolu hlavičky, adresáře chunků, rozsahů, zarovnání, RAW SHA-256, JSON manifestu, buffer views, accessorů a základních metadat animační knihovny. Validuje také `chunkDependencies` a `streamHints` dle § 5: odmítá chybné odkazy, duplicity a cykly a hlásí nedostupné nepřímé závislosti potřebných chunků. `supported` označuje pouze formátovou a validační schopnost tohoto milníku; neznamená připravenost assetu k vykreslení.
@@ -55,7 +58,7 @@ Nejde o úplnou implementaci PBR: chybí textury metallic-roughness, normál a o
 
 Pokud je v `ADM` soubor `human.adm` s očekávaným hashem, test náhledu ověří jeho emisní, detailový a drsnostní PNG fallback i 67 rámců a zaznamená hash i omezení do `reports/preview-smoke.json`. Model zůstává `unsupported`: vyžaduje `ADM_joint_display_v1` a `ADM_vertex_control_v1`; jeho shader `adm.pbr.metallic_roughness@2.1.0` je podporován pouze v uvedeném diagnostickém rozsahu a skinning není implementován. Shaderové textury nejsou zaměňovány za nezávislý PBR fallback.
 
-Ověřená normativní specifikace: [`ADM-1.0-SPEC.md`](https://github.com/BerretW/ADM/blob/0fe5ac81683584683a6d83b40bf779d6d219cde5/adm-standard/ADM-1.0-SPEC.md), commit `0fe5ac81683584683a6d83b40bf779d6d219cde5`.
+Cílová normativní specifikace validační podmnožiny: [`ADM-1.0-SPEC.md`](https://github.com/BerretW/ADM/blob/81ed56e1fa10ba9ace7d86f335c47847292d47ba/adm-standard/ADM-1.0-SPEC.md), commit `81ed56e1fa10ba9ace7d86f335c47847292d47ba`.
 
 Zdroj pravdy: https://github.com/BerretW/ADM
 Normativní specifikace: https://github.com/BerretW/ADM/blob/main/adm-standard/ADM-1.0-SPEC.md
