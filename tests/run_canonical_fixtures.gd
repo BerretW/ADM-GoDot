@@ -1,15 +1,40 @@
 extends SceneTree
 
 const Validator = preload("res://scripts/adm_validator.gd")
-# Structural regression gates only. Other results are recorded as measured gaps.
+# Pinned diagnostic baseline. Valid subset is not a full runtime conformance claim.
 const BASELINE := {
-	"valid/triangle.adm": "supported",
-	"valid/triangle_split.adm": "supported",
 	"invalid/bad_chunk_offset.adm": "invalid",
 	"invalid/bad_dependency_cycle.adm": "invalid",
 	"invalid/bad_file_size.adm": "invalid",
 	"invalid/bad_hash.adm": "invalid",
 	"invalid/bad_header_size.adm": "invalid",
+	"invalid/bad_interactive_bad_material.adm": "invalid",
+	"invalid/bad_interactive_duplicate_id.adm": "invalid",
+	"invalid/bad_interactive_extension_version.adm": "invalid",
+	"invalid/bad_interactive_missing_fallback.adm": "invalid",
+	"invalid/bad_interactive_missing_uv.adm": "invalid",
+	"invalid/bad_interactive_node.adm": "invalid",
+	"invalid/bad_interactive_parameter.adm": "invalid",
+	"invalid/bad_interactive_primitive.adm": "invalid",
+	"invalid/bad_interactive_required_unknown.adm": "unsupported",
+	"invalid/bad_interactive_shader_version.adm": "invalid",
+	"invalid/bad_interactive_uv_set.adm": "invalid",
+	"invalid/bad_missing_pbr.adm": "invalid",
+	"profiles/shader_masks_v2.adm": "unsupported",
+	"profiles/vehicle_car_minimal.adm": "supported",
+	"profiles/vehicle_front_wheel_spin.adm_anim": "supported",
+	"profiles/weapon_firearm_minimal.adm": "supported",
+	"profiles/weapon_magazine_attachment.adm": "supported",
+	"profiles/weapon_visual_bolt_shift.adm_anim": "supported",
+	"semantic_invalid/shader_masks_v2_color_out_of_range.adm": "invalid",
+	"semantic_invalid/shader_masks_v2_missing_required_extension.adm": "invalid",
+	"semantic_invalid/shader_masks_v2_strength_out_of_range.adm": "invalid",
+	"valid/catalog-only.adm_anim": "supported",
+	"valid/interactive_terminal.adm": "supported",
+	"valid/shader_layered.adm": "supported",
+	"valid/shader_parameter_tracks.adm_anim": "supported",
+	"valid/triangle.adm": "supported",
+	"valid/triangle_split.adm": "supported",
 }
 
 
@@ -79,7 +104,7 @@ func _run() -> void:
 				return
 		counts[outcome] += 1
 		var gate: Variant = BASELINE.get(rel)
-		if gate != null and gate != status:
+		if (gate != null and gate != status) or outcome in ["negative_not_detected", "unexpected_rejection"]:
 			gates_passed = false
 		results.append({
 			"path": rel, "sha256": inspected.assetSha256, "canonicalExpected": canonical_expected,
@@ -99,7 +124,7 @@ func _run() -> void:
 		"validatorSpecificationRevision": Validator.SPEC_SHA,
 		"specificationRevisionMatchesFixtures": fixture_revision == Validator.SPEC_SHA,
 		"engineVersion": Engine.get_version_info().string,
-		"summary": counts, "totalFixtures": results.size(), "structuralBaselinePassed": gates_passed,
+		"summary": counts, "totalFixtures": results.size(), "regressionBaselinePassed": gates_passed,
 		"results": results,
 	}
 	var output := FileAccess.open(report_path, FileAccess.WRITE)
