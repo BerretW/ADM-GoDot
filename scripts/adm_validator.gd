@@ -1,8 +1,12 @@
 extends RefCounted
 class_name ADMValidator
 
-const SPEC_SHA := "0fe5ac81683584683a6d83b40bf779d6d219cde5"
-const SPEC_URL := "https://github.com/BerretW/ADM/blob/0fe5ac81683584683a6d83b40bf779d6d219cde5/adm-standard/ADM-1.0-SPEC.md"
+const MaterialValidation = preload("res://scripts/validation/adm_material_validation.gd")
+const InteractiveValidation = preload("res://scripts/validation/adm_interactive_validation.gd")
+const VertexValidation = preload("res://scripts/validation/adm_vertex_validation.gd")
+
+const SPEC_SHA := "81ed56e1fa10ba9ace7d86f335c47847292d47ba"
+const SPEC_URL := "https://github.com/BerretW/ADM/blob/81ed56e1fa10ba9ace7d86f335c47847292d47ba/adm-standard/ADM-1.0-SPEC.md"
 const HEADER_SIZE := 64
 const DIRECTORY_ENTRY_SIZE := 80
 const MAX_FILE_SIZE := 1073741824
@@ -25,7 +29,7 @@ const ANIM_OPTIONAL := [
 const KNOWN_CHUNK_TYPES := ["GEOM", "ANIM", "IMAG", "DATA"]
 const IMPLEMENTED_CAPABILITIES := [
 	"ADM-CONTAINER-1 (partial: RAW chunks, header/directory/hash and dependency checks; no streaming)",
-	"ADM-CORE-1 (metadata and structural validation subset)",
+	"ADM-CORE-1 (metadata, structural and selected material validation subset)",
 	"ADM-ANIM-1 (container and library metadata validation subset)"
 ]
 
@@ -304,6 +308,15 @@ static func _validate_manifest(manifest: Dictionary, magic: String, bytes: Packe
 		var model_error := _validate_model_shape(manifest)
 		if not model_error.is_empty():
 			return model_error
+		var material_error := MaterialValidation.validate(manifest)
+		if not material_error.is_empty():
+			return material_error
+		var interactive_error := InteractiveValidation.validate(manifest)
+		if not interactive_error.is_empty():
+			return interactive_error
+		var vertex_error := VertexValidation.validate(manifest, chunk_by_id, bytes)
+		if not vertex_error.is_empty():
+			return vertex_error
 		result.declared_capabilities.append("ADM-CORE-1")
 		if not manifest.meshes.is_empty():
 			result.declared_capabilities.append("triangle-mesh-data")
@@ -432,7 +445,7 @@ static func _validate_extensions(manifest: Dictionary, result: Dictionary) -> St
 		_add_unsupported(result, "Required extension '%s' is not implemented by this validation milestone." % name)
 	for name in used:
 		if not required.has(name):
-			_add_diagnostic(result, "Optional extension '%s' metadata is preserved but not interpreted." % name)
+			_add_diagnostic(result, "Optional extension '%s' metadata is preserved; runtime capability is not implemented." % name)
 	return ""
 
 
